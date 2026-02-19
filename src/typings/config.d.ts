@@ -26,6 +26,7 @@ declare module '@typings' {
 
     // viewer settings
     high_res_cond_default: HighResCond;
+    persistent_selections: boolean;
     livephoto_autoplay: boolean;
     livephoto_loop: boolean;
     video_loop: boolean;

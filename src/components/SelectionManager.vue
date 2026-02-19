@@ -64,6 +64,7 @@ import ImageCheckIcon from 'vue-material-design-icons/ImageCheck.vue';
 
 import type { IDay, IHeadRow, IPhoto, IRow } from '@typings';
 import type ScrollerManager from './ScrollerManager.vue';
+import selectionStore from '@services/selection-store';
 
 /**
  * The distance for which the touch selection is clamped.
@@ -311,7 +312,35 @@ export default defineComponent({
     },
   },
 
+  created() {
+    // Initialize selection store
+    selectionStore.init();
+
+    // Listen for persistent storage changes
+    if (this.config.persistent_selections) {
+      selectionStore.addListener(this.onSelectionStoreChange);
+    }
+  },
+
+  beforeDestroy() {
+    selectionStore.removeListener(this.onSelectionStoreChange);
+  },
+
   methods: {
+    /** Handle changes from persistent selection store */
+    onSelectionStoreChange(selectedKeys: Set<string>) {
+      if (!this.config.persistent_selections) return;
+
+      // Update UI to match store
+      this.selectionChanged();
+      this.$forceUpdate();
+    },
+
+    /** Use persistent selection store if enabled */
+    usePersistentStore(): boolean {
+      return this.config.persistent_selections && !this.routeIsPublic;
+    },
+
     deleteSelectedPhotosById(delIds: number[], selection: Selection) {
       utils.bus.emit('memories:timeline:deleted', selection.photosFromFileIds(delIds));
     },
@@ -640,15 +669,26 @@ export default defineComponent({
       }
 
       const nval = val ?? !this.selection.hasBy(photo);
+
+      // Update local state
       if (nval) {
         photo.flag |= this.c.FLAG_SELECTED;
         this.selection.addBy(photo);
-        this.selectionChanged();
       } else {
         photo.flag &= ~this.c.FLAG_SELECTED;
         this.selection.deleteBy(photo);
-        this.selectionChanged();
       }
+
+      // Sync with persistent store if enabled
+      if (this.usePersistentStore()) {
+        if (nval) {
+          selectionStore.select(photo);
+        } else {
+          selectionStore.deselect(photo);
+        }
+      }
+
+      this.selectionChanged();
 
       if (!noUpdate) {
         this.updateHeadSelected(this.heads.get(photo.dayid)!);
