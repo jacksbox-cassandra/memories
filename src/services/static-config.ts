@@ -138,6 +138,7 @@ class StaticConfig {
 
       // viewer settings
       high_res_cond_default: 'zoom',
+      persistent_selections: false,
       livephoto_autoplay: true,
       livephoto_loop: false,
       video_loop: false,
